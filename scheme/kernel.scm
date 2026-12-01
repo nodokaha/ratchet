@@ -199,3 +199,33 @@
             target-names))
      code-names)
 (display (string-append "FINGERPRINT " (sha256 (slurp prog-path)))) (newline)
+
+;; ---------- 台帳とレポートの生成 ----------
+(define target-notes '())
+(map (lambda (f) (if (eq? (car f) 'target)
+                     (set! target-notes (cons (cons (form-name f) (kw-get (form-kw f) ':note "")) target-notes))))
+     forms)
+(define (note-of t) (let ((p (assq t target-notes))) (if p (cdr p) "")))
+(define (lines-join xs) (fold-left (lambda (s acc) (string-append acc s "\n")) "" xs))
+(define ledger-text
+  (string-append
+   "# Ratchet 台帳\n\n## 対象\n\n| 対象 | R | 根拠 |\n|---|---|---|\n"
+   (lines-join (map (lambda (t) (string-append "| " (symbol->string t) " | " (symbol->string (target-risk t)) " | " (note-of t) " |"))
+                    target-names))
+   "\n## コード\n\n| コード | 実効リスク | 上限 |\n|---|---|---|\n"
+   (lines-join (map (lambda (c) (string-append "| " (symbol->string c) " | " (symbol->string (eff-risk c '())) " | "
+                                               (symbol->string (cdr (assq 'up-to (cdr (code-decl c))))) " |"))
+                    code-names))
+   "\n## チェック\n\n"
+   (lines-join (map (lambda (c) (string-append "- " c)) sorted-checks))))
+(write-text (string-append outdir "/ledger.md") ledger-text)
+(define report-text
+  (string-append
+   "# Ratchet レポート\n\n収束指標：未カバー " (number->string (length uncovered)) " 件 / チェック "
+   (number->string (length sorted-checks)) " 件\n\n## 未カバー集合\n\n"
+   (if (null? uncovered) "- （なし）\n" (lines-join (map (lambda (u) (string-append "- " u)) uncovered)))
+   "\n## 廃止履歴（理由つき置き換え）\n\n"
+   (if (null? retired-all) "- （なし）\n"
+       (lines-join (map (lambda (kv) (string-append "- " (car kv) "：" (cdr kv))) retired-all)))))
+(write-text (string-append outdir "/report.md") report-text)
+(display (string-append "wrote " outdir "/ledger.md and report.md")) (newline)

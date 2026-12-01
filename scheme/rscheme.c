@@ -314,7 +314,7 @@ static Val *arith(Val *a, char op) {
         long v = x->a->i;
         if (first && (op == '-' || op == '/' || op == '%')) { r = v; first = 0; continue; }
         first = 0;
-        switch (op) { case '+': r += v; break; case '-': r -= v; break; case '*': r *= v; break; case '/': r = v ? r / v : 0; break; case '%': r = v ? r % v : 0; break; }
+        switch (op) { case '+': r += v; break; case '-': r -= v; break; case '*': r *= v; break; case '/': r = v ? r / v : 0; break; case '%': r = v ? ((r % v) + (v < 0 ? -v : v)) % (v < 0 ? -v : v) : 0; break; }
     }
     if (op == '-' && a->t == T_PAIR && a->d->t != T_PAIR) r = -a->a->i;
     return mkint(r);
@@ -421,9 +421,37 @@ static void init_builtins(void) {
     def_builtin("slurp", b_slurp);
 }
 
+
+/* 引数なしで起動したら REPL */
+static int repl_main(void) {
+    printf("rscheme REPL. Ctrl-D to exit.\n");
+    static char buf[262144];
+    for (;;) {
+        printf("rscheme> "); fflush(stdout);
+        size_t len = 0; int depth = 0; int instr = 0; int esc = 0; int got = 0;
+        for (;;) {
+            int ch = getchar();
+            if (ch == EOF) { if (!got) return 0; break; }
+            got = 1;
+            if (len < sizeof(buf) - 1) buf[len++] = (char)ch;
+            if (instr) { if (esc) esc = 0; else if (ch == '\\') esc = 1; else if (ch == '"') instr = 0; }
+            else if (ch == '"') instr = 1;
+            else if (ch == '(') depth++;
+            else if (ch == ')') depth--;
+            if (ch == '\n' && depth <= 0) break;
+        }
+        buf[len] = 0;
+        Reader r = { buf };
+        skip_ws(&r);
+        if (!*r.p) continue;
+        Val *v = eval(read_form(&r), global_env);
+        if (v != VOIDV) { print_val(stdout, v, 1); putchar('\n'); }
+    }
+}
+
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: rscheme <file.scm> [args...]\n"); return 2; }
     init_builtins();
+    if (argc < 2) return repl_main();
     Val *args = NIL;
     for (int i = argc - 1; i >= 2; i--) args = cons(mkstr(argv[i]), args);
     env_define(global_env, intern("*args*"), args);

@@ -1,5 +1,5 @@
-#!/bin/sh
-# Python 原型と Scheme 核の判定一致を確かめる（チェック／未カバー／檻／行列／指紋／C生成）
+#!/bin/bash
+# Python 原型と Scheme 核の判定一致を確かめる
 set -u
 fail=0
 KF=/tmp/kernel-full.scm
@@ -7,11 +7,9 @@ cat scheme/sha256.scm scheme/kernel.scm > $KF
 rm -rf /tmp/dt-py /tmp/dt-sc; mkdir -p /tmp/dt-py /tmp/dt-sc
 python3 ratchet.py compile examples/nxp.rat --out /tmp/dt-py >/dev/null 2>&1
 scheme/rscheme $KF examples/nxp.rat /tmp/dt-sc > /tmp/sc.out 2>&1
-# チェック集合
 python3 -c "import json; [print('CHECK '+c) for c in sorted(json.load(open('/tmp/dt-py/ratchet-state.json'))['checks'])]" | sort > /tmp/py.checks
 grep '^CHECK ' /tmp/sc.out | sort > /tmp/sc.checks
-if cmp -s /tmp/py.checks /tmp/sc.checks; then echo "OK checks set"; else echo "NG checks set"; fail=1; fi
-# 檻と行列（Python cage.json から同じ行形式を作る）
+cmp -s /tmp/py.checks /tmp/sc.checks && echo "OK checks set" || { echo "NG checks set"; fail=1; }
 python3 - <<'PY' > /tmp/py.cage
 import json
 c = json.load(open('/tmp/dt-py/cage.json'))
@@ -27,19 +25,20 @@ for name in sorted(c['codes']):
 PY
 grep -E '^(CAGE|MATRIX) ' /tmp/sc.out | sort > /tmp/sc.cage
 sort /tmp/py.cage > /tmp/py.cage.s
-if cmp -s /tmp/py.cage.s /tmp/sc.cage; then echo "OK cage+matrix"; else echo "NG cage+matrix"; diff /tmp/py.cage.s /tmp/sc.cage | head; fail=1; fi
-# 指紋
+cmp -s /tmp/py.cage.s /tmp/sc.cage && echo "OK cage+matrix" || { echo "NG cage+matrix"; fail=1; }
 fp_sc=$(grep '^FINGERPRINT ' /tmp/sc.out | cut -d' ' -f2)
 fp_real=$(sha256sum examples/nxp.rat | cut -d' ' -f1)
-if [ "$fp_sc" = "$fp_real" ]; then echo "OK fingerprint"; else echo "NG fingerprint: $fp_sc vs $fp_real"; fail=1; fi
-# 違反と置き換え
+[ "$fp_sc" = "$fp_real" ] && echo "OK fingerprint" || { echo "NG fingerprint"; fail=1; }
+grep '^- ' /tmp/dt-py/report.md | sort > /tmp/py.rep; grep '^- ' /tmp/dt-sc/report.md | sort > /tmp/sc.rep
+cmp -s /tmp/py.rep /tmp/sc.rep && echo "OK report" || { echo "NG report"; fail=1; }
+diff <(grep '^| ' /tmp/dt-py/ledger.md | sort) <(grep '^| ' /tmp/dt-sc/ledger.md | sort) >/dev/null \
+  && echo "OK ledger" || { echo "NG ledger"; fail=1; }
 python3 ratchet.py compile tests/removed.rat --out /tmp/dt-py >/dev/null 2>&1; pyrc=$?
 scheme/rscheme $KF tests/removed.rat /tmp/dt-sc >/dev/null 2>&1; scrc=$?
-if [ "$pyrc" = 1 ] && [ "$scrc" = 1 ]; then echo "OK removed (both violation)"; else echo "NG removed py=$pyrc sc=$scrc"; fail=1; fi
+[ "$pyrc" = 1 ] && [ "$scrc" = 1 ] && echo "OK removed (both violation)" || { echo "NG removed py=$pyrc sc=$scrc"; fail=1; }
 python3 ratchet.py compile tests/replaced.rat --out /tmp/dt-py >/dev/null 2>&1; pyrc=$?
 scheme/rscheme $KF tests/replaced.rat /tmp/dt-sc >/dev/null 2>&1; scrc=$?
-if [ "$pyrc" = 0 ] && [ "$scrc" = 0 ]; then echo "OK replaced (both pass)"; else echo "NG replaced py=$pyrc sc=$scrc"; fail=1; fi
-# C 生成
+[ "$pyrc" = 0 ] && [ "$scrc" = 0 ] && echo "OK replaced (both pass)" || { echo "NG replaced py=$pyrc sc=$scrc"; fail=1; }
 scheme/rscheme scheme/gen.scm examples/nxp.rat /tmp/ratchet_cage.h >/dev/null 2>&1
 cat > /tmp/test_cage.c <<'C'
 #include <stdio.h>
@@ -53,5 +52,7 @@ int main(void) {
     printf("c-ok\n"); return 0;
 }
 C
-if gcc -I/tmp -o /tmp/test_cage /tmp/test_cage.c 2>/dev/null && /tmp/test_cage | grep -q c-ok; then echo "OK C generation"; else echo "NG C generation"; fail=1; fi
+gcc -I/tmp -o /tmp/test_cage /tmp/test_cage.c 2>/dev/null && /tmp/test_cage | grep -q c-ok \
+  && echo "OK C generation" || { echo "NG C generation"; fail=1; }
+printf '(+ 1 2)\n' | scheme/rscheme | grep -q 'rscheme> 3' && echo "OK repl" || { echo "NG repl"; fail=1; }
 exit $fail
