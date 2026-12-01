@@ -1,0 +1,51 @@
+; Ratchet 実例：NXP トンネル＋本番リポジトリ（RISK-GUARDRAILS 台帳から）
+(target board-mcxn947
+  :risk R2
+  :note "自宅の命綱。稼働中ファーム")
+
+(target marusankakusikaku
+  :risk R3
+  :note "みんなが利用中の本番 Basis に直結。2026-12-01 清涼明言")
+
+(target cloud-vm-sandbox
+  :risk R0
+  :note "自分のクラウド内。使い捨て実験")
+
+(code tunnel-task
+  :risk high
+  :needs ((net-out nxp.nodokaha.link 443)
+          (heap-max 180000))
+  :up-to R2
+  :calls (relay-task))
+
+(code relay-task
+  :risk medium
+  :needs ((net-out 192.0.2.10 22)
+          (net-out 192.0.2.11 22))
+  :up-to R2)
+
+; push 前チェックは未宣言コードを呼ぶ例（最狭の檻になることを示す）
+(code push-helper
+  :risk low
+  :needs ((exec git))
+  :up-to R1
+  :calls (undeclared-script))
+
+(invariant board-mcxn947
+  :name returns-to-reconnect
+  :text "全ての待ちは有界で、有界時間内に再接続開始点へ戻る")
+
+(invariant board-mcxn947
+  :name streams-do-not-leak
+  :text "stream はセッションを跨いで残らない")
+
+(scenario bulk-transfer-wedge
+  :target board-mcxn947
+  :inject (relay-transfer :bytes 10485760 :rate slow)
+  :expect (state reconnecting :within 120s))
+
+
+(incident 2026-12-01-nxp-wedge
+  :symptom all-streams-close-immediately
+  :branch unknown
+  :added-checks (bulk-transfer-wedge))

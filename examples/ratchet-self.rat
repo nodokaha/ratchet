@@ -1,0 +1,33 @@
+;; Ratchet 自身を Ratchet で宣言する（自己適用）
+(target ratchet-chain :risk R1 :note "連鎖ファイル。追記のみ、検証を通った文だけが入る")
+(target ratchet-reports :risk R1 :note "out の生成物（ledger/report/cage/state）")
+(target mcp-intake :risk R2 :note "取り込み口 /mcp。LLM が書き込む入口")
+
+(code ratchet-py
+  :risk medium
+  :note "checker 本体。書き込みは連鎖と生成物だけに限る"
+  :needs ((fs-write "examples/*.chain.rat" "out/"))
+  :up-to R2
+  :calls ())
+
+(invariant ratchet-chain
+  :name checks-never-vanish
+  :text "チェックは retire（理由つき）なしに消えない")
+
+(invariant mcp-intake
+  :name intake-only-writes
+  :text "連鎖への書き込みは検証を通った文だけ")
+
+(invariant ratchet-reports
+  :name proposals-stay-pending
+  :text "提案は人間の承認なしにチェックにならない")
+
+(scenario silent-check-removal
+  :target ratchet-chain
+  :inject (program without-one-check)
+  :expect (compile fails-with ratchet-violation))
+
+(scenario duplicate-incident
+  :target mcp-intake
+  :inject (incident same-id-twice)
+  :expect (second rejected))

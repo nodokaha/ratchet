@@ -1,0 +1,6 @@
+out/
+out-self/
+serve.log
+snapshot.html
+scheme/rscheme
+*.chain.rat
