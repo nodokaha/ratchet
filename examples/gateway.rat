@@ -1,0 +1,56 @@
+; Ratchet 例：組み込みゲートウェイの中継デーモン（一般化した最小例）
+; 実在の環境・サービス・事故ではなく、よくある構成と事象を抽象化したもの。
+(target edge-gateway
+  :risk R2
+  :note "現場で稼働中の組み込みゲートウェイ。止めると困るが本番ではない")
+
+(target production-service
+  :risk R3
+  :note "多数の利用者がいる本番サービスに直結")
+
+(target sandbox
+  :risk R0
+  :note "使い捨ての実験環境")
+
+(code relay-daemon
+  :risk high
+  :needs ((net-out relay.example.com 443)
+          (heap-max 180000))
+  :up-to R2
+  :calls (session-task))
+
+(code session-task
+  :risk medium
+  :needs ((net-out 192.0.2.10 22)
+          (net-out 192.0.2.11 22))
+  :up-to R2)
+
+; デプロイ補助が未宣言コードを呼ぶ例（最狭の檻になることを示す）
+(code deploy-helper
+  :risk low
+  :needs ((exec git))
+  :up-to R1
+  :calls (unreviewed-script))
+
+(invariant edge-gateway
+  :name returns-to-reconnect
+  :text "全ての待ちは有界で、有界時間内に再接続開始点へ戻る")
+
+(invariant edge-gateway
+  :name streams-do-not-leak
+  :text "stream はセッションを跨いで残らない")
+
+(scenario bulk-transfer-wedge
+  :target edge-gateway
+  :inject (relay-transfer :bytes 10485760 :rate slow)
+  :expect (state reconnecting :within 120s))
+
+(scenario half-open
+  :target edge-gateway
+  :inject (peer-silent)
+  :expect (state reconnecting :within 3600s))
+
+(incident wedge-after-bulk-transfer
+  :symptom all-streams-close-immediately
+  :branch unknown
+  :added-checks (bulk-transfer-wedge))

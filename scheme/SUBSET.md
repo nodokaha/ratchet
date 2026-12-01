@@ -48,7 +48,7 @@ begin / set! / cond / and / or / when / unless
 
 ## 適合の基準
 
-既存の例（examples/nxp.rat、examples/ratchet-self.rat、
+既存の例（examples/gateway.rat、examples/ratchet-self.rat、
 tests/removed.rat、tests/replaced.rat）について、チェック集合、
 未カバー集合、ラチェット違反の有無が Python 原型と一致すること。
 食い違いがあれば、仕様（SPEC.md）がどちらが正かを決める。

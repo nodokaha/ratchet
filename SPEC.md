@@ -1,6 +1,6 @@
 # Ratchet v0 意味論（凍結案）
 
-作成：2026-12-01。LANGUAGE-DESIGN.md（~/workspace/nxp-tunnel/）の
+作成：2026-12-01。設計メモの
 「次の一手」2 の最小集合を、この実装で凍結する。
 
 ## ホストについて
@@ -101,14 +101,14 @@ Python 標準ライブラリのみのプロトタイプで意味論を固定す�
   （fib、クロージャ、map/fold、assoc、文字列）。
 - scheme/kernel.scm：核の第二実装。チェック集合、未カバー集合、
   ラチェット違反の判定を持つ。
-- scheme/difftest.sh：Python 原型との差分検証。nxp（未カバー6）、
+- scheme/difftest.sh：Python 原型との差分検証。gateway（未カバー6）、
   ratchet-self（未カバー1）、removed（両方違反）、replaced
   （両方通過）の4ケース一致を確認済み。
 
 ## 自前 Scheme 実装マイルストーン2（2026-12-01）
 
 - scheme/sha256.scm：純 Scheme の SHA-256。標準ベクタ（""、"abc"）と
-  nxp.rat のファイルハッシュが sha256sum と一致（約1.3秒）。
+  gateway.rat のファイルハッシュが sha256sum と一致（約1.3秒）。
   実装中に rscheme の modulo のバグ（% の初項処理）を発見・修正。
 - kernel.scm を拡張：檻（実効リスクと許可）、接触行列、プログラム
   指紋（ファイルの SHA-256）を生成。Python の cage.json と一致。
@@ -133,7 +133,7 @@ Python 標準ライブラリのみのプロトタイプで意味論を固定す�
   write-text / slurp / fatal / fold-left / bitwise-*）を Guile の
   ライブラリで賄い、同じ kernel.scm が Guile 3.0 でも動く。
   slurp は ISO-8859-1 でバイト列として読み、指紋が sha256sum と一致。
-- 過程で発見：nxp.rat の :symptom はシンボルで、rscheme の
+- 過程で発見：gateway.rat の :symptom はシンボルで、rscheme の
   string-append が寛容に通していた。kernel 側で val->str を
   通すよう修正（厳密な処理系でも動く形になった）。
 - scheme/serve.scm：Guile 標準 (web server) と guile-json で

@@ -5,8 +5,8 @@ fail=0
 KF=/tmp/kernel-full.scm
 cat scheme/sha256.scm scheme/kernel.scm > $KF
 rm -rf /tmp/dt-py /tmp/dt-sc; mkdir -p /tmp/dt-py /tmp/dt-sc
-python3 ratchet.py compile examples/nxp.rat --out /tmp/dt-py >/dev/null 2>&1
-scheme/rscheme $KF examples/nxp.rat /tmp/dt-sc > /tmp/sc.out 2>&1
+python3 ratchet.py compile examples/gateway.rat --out /tmp/dt-py >/dev/null 2>&1
+scheme/rscheme $KF examples/gateway.rat /tmp/dt-sc > /tmp/sc.out 2>&1
 python3 -c "import json; [print('CHECK '+c) for c in sorted(json.load(open('/tmp/dt-py/ratchet-state.json'))['checks'])]" | sort > /tmp/py.checks
 grep '^CHECK ' /tmp/sc.out | sort > /tmp/sc.checks
 cmp -s /tmp/py.checks /tmp/sc.checks && echo "OK checks set" || { echo "NG checks set"; fail=1; }
@@ -27,7 +27,7 @@ grep -E '^(CAGE|MATRIX) ' /tmp/sc.out | sort > /tmp/sc.cage
 sort /tmp/py.cage > /tmp/py.cage.s
 cmp -s /tmp/py.cage.s /tmp/sc.cage && echo "OK cage+matrix" || { echo "NG cage+matrix"; fail=1; }
 fp_sc=$(grep '^FINGERPRINT ' /tmp/sc.out | cut -d' ' -f2)
-fp_real=$(sha256sum examples/nxp.rat | cut -d' ' -f1)
+fp_real=$(sha256sum examples/gateway.rat | cut -d' ' -f1)
 [ "$fp_sc" = "$fp_real" ] && echo "OK fingerprint" || { echo "NG fingerprint"; fail=1; }
 grep '^- ' /tmp/dt-py/report.md | sort > /tmp/py.rep; grep '^- ' /tmp/dt-sc/report.md | sort > /tmp/sc.rep
 cmp -s /tmp/py.rep /tmp/sc.rep && echo "OK report" || { echo "NG report"; fail=1; }
@@ -39,16 +39,16 @@ scheme/rscheme $KF tests/removed.rat /tmp/dt-sc >/dev/null 2>&1; scrc=$?
 python3 ratchet.py compile tests/replaced.rat --out /tmp/dt-py >/dev/null 2>&1; pyrc=$?
 scheme/rscheme $KF tests/replaced.rat /tmp/dt-sc >/dev/null 2>&1; scrc=$?
 [ "$pyrc" = 0 ] && [ "$scrc" = 0 ] && echo "OK replaced (both pass)" || { echo "NG replaced py=$pyrc sc=$scrc"; fail=1; }
-scheme/rscheme scheme/gen.scm examples/nxp.rat /tmp/ratchet_cage.h >/dev/null 2>&1
+scheme/rscheme scheme/gen.scm examples/gateway.rat /tmp/ratchet_cage.h >/dev/null 2>&1
 cat > /tmp/test_cage.c <<'C'
 #include <stdio.h>
 #include <assert.h>
 #include "ratchet_cage.h"
 int main(void) {
-    assert(ratchet_can_touch("tunnel-task", "board-mcxn947") == 1);
-    assert(ratchet_can_touch("tunnel-task", "marusankakusikaku") == 0);
-    assert(ratchet_can_touch("push-helper", "board-mcxn947") == 0);
-    assert(RATCHET_CODE_EFF[ratchet_code_index("push-helper")] == 2);
+    assert(ratchet_can_touch("relay-daemon", "edge-gateway") == 1);
+    assert(ratchet_can_touch("relay-daemon", "production-service") == 0);
+    assert(ratchet_can_touch("deploy-helper", "edge-gateway") == 0);
+    assert(RATCHET_CODE_EFF[ratchet_code_index("deploy-helper")] == 2);
     printf("c-ok\n"); return 0;
 }
 C
