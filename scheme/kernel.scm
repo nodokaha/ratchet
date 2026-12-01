@@ -77,7 +77,9 @@
          (set! retires (cons (cons (symbol->string (form-name f)) (kw-get kw ':reason "")) retires))))
       (else #f))))
 
-(define forms (read-forms prog-path))
+(define chain-path (string-append prog-path ".chain.rat"))
+(define forms (append (read-forms prog-path)
+                      (if (file-exists? chain-path) (read-forms chain-path) '())))
 (map load-form forms)
 
 ;; ---------- 格子 ----------
@@ -99,6 +101,7 @@
 (define (target-risk t) (let ((p (assq t targets))) (if p (cdr p) 'R2)))
 
 ;; ---------- 未カバー ----------
+(define (val->str v) (cond ((string? v) v) ((symbol? v) (symbol->string v)) ((integer? v) (number->string v)) (else "?")))
 (define (invariant-targets)
   (map (lambda (f) (form-name f)) (filter (lambda (f) (eq? (car f) 'invariant)) forms)))
 (define (scenario-targets)
@@ -118,7 +121,7 @@
   (append
    (map (lambda (inc)
           (string-append "事故 " (symbol->string (car inc)) "：枝が unknown のまま（症状 "
-                         (car (cdr inc)) "）"))
+                         (val->str (car (cdr inc))) "）"))
         (filter (lambda (inc) (eq? (cdr (cdr inc)) 'unknown))
                 (reverse incidents)))
    (fold-left (lambda (t acc)

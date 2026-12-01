@@ -126,3 +126,20 @@ Python 標準ライブラリのみのプロトタイプで意味論を固定す�
 - difftest は9項目すべて一致。過程で replaced.rat の長さが
   SHA-256 パディングの境界にかかり、rscheme の modulo が
   C 意味論（負の剰余）だったことを発見。Scheme 意味論に修正した。
+
+## ライブラリ資源版マイルストーン4（2026-12-01）
+
+- 互換シム scheme/guile-shim.scm：rscheme の組込み（read-forms /
+  write-text / slurp / fatal / fold-left / bitwise-*）を Guile の
+  ライブラリで賄い、同じ kernel.scm が Guile 3.0 でも動く。
+  slurp は ISO-8859-1 でバイト列として読み、指紋が sha256sum と一致。
+- 過程で発見：nxp.rat の :symptom はシンボルで、rscheme の
+  string-append が寛容に通していた。kernel 側で val->str を
+  通すよう修正（厳密な処理系でも動く形になった）。
+- scheme/serve.scm：Guile 標準 (web server) と guile-json で
+  ダッシュボードと /mcp を実装。Python 版と検証一致：
+  get_status は checks=4 / uncovered=6、submit_incident で
+  chain 追記→再読込で uncovered 7、重複 ID は isError、
+  submit_proposal は pending 保存。
+- kernel.scm が <program>.chain.rat を自動で読み込むようにした
+  （Python の --chain 相当。両処理系で共通）。
