@@ -143,3 +143,14 @@ Python 標準ライブラリのみのプロトタイプで意味論を固定す�
   submit_proposal は pending 保存。
 - kernel.scm が <program>.chain.rat を自動で読み込むようにした
   （Python の --chain 相当。両処理系で共通）。
+
+## Coalton 核（追加）
+
+- coalton/：格子・伝播・単調性の判定核を Coalton で書いた第三の核。
+  パーサと表示は Common Lisp 側（kernel.lisp）、判定だけが型側。
+  未宣言は Optional で分離され、格子比較への素通りは型エラーになる。
+- coalton/difftest.sh：examples/gateway.rat の実効リスク・上限・
+  接触行列が Python 原型と一致すること、伝播・単調性デモの
+  正常系／違反系を確認する。
+- needs の檻、チェック集合・未カバー集合、ledger / report 生成は
+  従来どおり Python・Scheme 核の担当。意味論の変更は無い。
