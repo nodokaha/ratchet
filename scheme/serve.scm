@@ -1,7 +1,3 @@
-;; serve.scm — ライブラリ資源版の Ratchet 管理サーバ
-;; Guile 標準の (web server) と guile-json の (json) を使う。
-;; 起動: guile -s serve.scm <program.rat> <outdir> [port]   (既定 8377)
-;; GET / は読み取り専用ダッシュボード、POST /mcp は最小 MCP (JSON-RPC)。
 (use-modules (web server) (web request) (web response) (web uri)
              (json) (ice-9 textual-ports) (rnrs bytevectors) (srfi srfi-13))
 
@@ -16,7 +12,6 @@
 
 (define port (if (> (length *args*) 2) (string->number (list-ref *args* 2)) 8377))
 
-;; ---------- ダッシュボード ----------
 (define (esc s)
   (string-fold-right (lambda (c acc)
                        (string-append (cond ((char=? c #\<) "&lt;") ((char=? c #\>) "&gt;")
@@ -35,7 +30,6 @@
    "<h2>コード</h2>" (ul (map symbol->string code-names))
    "</body></html>"))
 
-;; ---------- MCP ----------
 (define (jget obj key) (let ((p (assoc key obj))) (if p (cdr p) #f)))
 (define (parse-form text)
   (catch #t (lambda () (call-with-input-string text read)) (lambda _ #f)))

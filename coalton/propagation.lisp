@@ -1,14 +1,6 @@
-;;;; Propagation: code effective risk = max of own risk and all
-;;;; transitively called code (SPEC rule 3). Undeclared code is
-;;;; high with up-to R0 (rule 2); contact allowed iff target R
-;;;; <= up-to (rule 4). Loaded after risk.lisp, same package.
-;;;; The registry is a parameter: the CL side (kernel.lisp)
-;;;; builds it from a .rat file, the demo uses a fixed one.
-
 (in-package #:ratchet-coalton)
 
 (coalton-toplevel
-  ;; Code risk lattice: low < medium < high (SPEC rule 1).
   (define-type CodeRisk Low Medium High)
 
   (declare code-risk-rank (CodeRisk -> Integer))
@@ -29,8 +21,6 @@
   (define (code-risk-join a b)
     (if (<= (code-risk-rank a) (code-risk-rank b)) b a))
 
-  ;; A code declaration: name, own risk, up-to (touch ceiling),
-  ;; calls (code names), touches (target names).
   (define-type CodeDecl
     (CodeDecl String CodeRisk Risk (List String) (List String)))
 
@@ -55,10 +45,6 @@
          ((CodeDecl n _ _ _ _)
           (if (== n name) (Some d) (find-code-in name rest)))))))
 
-  ;; Effective risk with a visited set: revisiting a node
-  ;; contributes Low (bottom), so cycles resolve to the max
-  ;; around the cycle. Undeclared code is High (SPEC rule 2),
-  ;; forced through the None branch, not a default value.
   (declare effective-code-risk-in ((List CodeDecl) * String -> CodeRisk))
   (define (effective-code-risk-in decls name)
     (effective-code-risk/visited decls name Nil))
@@ -79,7 +65,6 @@
                             decls callee (Cons name visited)))
                          calls))))))))
 
-  ;; Touch ceiling: undeclared code may touch only R0.
   (declare code-up-to-in ((List CodeDecl) * String -> Risk))
   (define (code-up-to-in decls name)
     (match (find-code-in name decls)
@@ -88,15 +73,12 @@
        (match decl
          ((CodeDecl _ _ up-to _ _) up-to)))))
 
-  ;; Contact matrix cell: target effective R <= code up-to.
-  ;; Undeclared target falls to R2 via effective-risk.
   (declare can-touch-in
     ((List CodeDecl) * (List TargetDecl) * String * String -> Boolean))
   (define (can-touch-in codes targets code-name target-name)
     (risk-le (effective-risk (lookup-target-in targets target-name))
              (code-up-to-in codes code-name)))
 
-  ;; Small fixed registry for the demo (core-demo.lisp).
   (declare code-registry ((List CodeDecl)))
   (define code-registry
     (make-list
@@ -109,7 +91,6 @@
      (CodeDecl "vault-reader" High R3
                Nil
                (make-list "secrets"))
-     ;; A call cycle, to show the fixed point terminates.
      (CodeDecl "ping" Low R0 (make-list "pong") Nil)
      (CodeDecl "pong" Medium R0 (make-list "ping") Nil)))
 

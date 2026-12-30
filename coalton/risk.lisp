@@ -1,9 +1,3 @@
-;;;; Risk lattice R0 < R1 < R2 < R3 in Coalton.
-;;;; The typed kernel: propagation = join = maximum, and
-;;;; "undeclared" is Optional, not nil (SPEC rules 1-2).
-;;;; Parsing and file IO live on the Common Lisp side
-;;;; (kernel.lisp); only judgement lives here.
-
 (defpackage #:ratchet-coalton
   (:use #:coalton #:coalton-prelude)
   (:export #:run-demo #:run-core-demo #:run-kernel))
@@ -29,32 +23,24 @@
       ((R2) "R2")
       ((R3) "R3")))
 
-  ;; Order comparison on the lattice.
   (declare risk-le (Risk * Risk -> Boolean))
   (define (risk-le a b)
     (<= (risk-rank a) (risk-rank b)))
 
-  ;; Propagation: the join is the maximum.
   (declare risk-join (Risk * Risk -> Risk))
   (define (risk-join a b)
     (if (risk-le a b) b a))
 
-  ;; Join over a list of dependencies; bottom is R0.
   (declare risk-join-all ((List Risk) -> Risk))
   (define (risk-join-all risks)
     (fold risk-join R0 risks))
 
-  ;; A target declaration: name and declared risk.
   (define-type TargetDecl (TargetDecl String Risk))
 
-  ;; Constructor wrapper so the CL side can build values
-  ;; without depending on constructor representation.
   (declare make-target-decl (String * Risk -> TargetDecl))
   (define (make-target-decl name risk)
     (TargetDecl name risk))
 
-  ;; Lookup returns Optional Risk: "not declared" is None,
-  ;; which cannot be passed to risk-le / risk-join as-is.
   (declare lookup-target-in ((List TargetDecl) * String -> (Optional Risk)))
   (define (lookup-target-in decls name)
     (match decls
@@ -64,15 +50,12 @@
          ((TargetDecl n r)
           (if (== n name) (Some r) (lookup-target-in rest name)))))))
 
-  ;; SPEC rule 2: undeclared target falls to R2 (narrow),
-  ;; but the None case is explicit here, not hidden in nil.
   (declare effective-risk ((Optional Risk) -> Risk))
   (define (effective-risk found)
     (match found
       ((Some r) r)
       ((None) R2)))
 
-  ;; Small fixed registry for the demo (core-demo.lisp).
   (declare demo-targets ((List TargetDecl)))
   (define demo-targets
     (make-list (TargetDecl "cache" R1)

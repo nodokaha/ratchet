@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Ratchet v0 — 宣言言語の最小実装（意味論は SPEC.md）。
+"""Ratchet — 対象・コード・チェックを宣言し、台帳とレポートを生成する宣言言語。
 
-使い方: python3 ratchet.py compile <file.rat> --out <dir>
+使い方:
+  python3 ratchet.py compile <file.rat> --out <dir> [--chain <file>]
+  python3 ratchet.py serve <file.rat> --out <dir> [--port 8377]
+  python3 ratchet.py repl <file.rat> --out <dir>
+  python3 ratchet.py snapshot <file.rat> --out <dir> --html <file>
+
 標準ライブラリのみ。S式を読み、台帳・檻・レポートを生成し、
 前回状態と照合してチェック集合の単調性（ラチェット）を検査する。
+意味論は SPEC.md、入門は README.md。
 """
 import json
 import sys
@@ -13,7 +19,6 @@ R_LEVELS = ["R0", "R1", "R2", "R3"]
 CODE_RISKS = ["low", "medium", "high"]
 
 
-# ---------- S式パーサ ----------
 def tokenize(text):
     toks, i, n = [], 0, len(text)
     while i < n:
@@ -70,7 +75,6 @@ def parse(text):
 
 
 def kwargs(items):
-    """[atom, ':k', v, ':k2', v2, ...] -> (head_atom, {k: v})"""
     kw = {}
     i = 1
     while i < len(items):
@@ -83,14 +87,13 @@ def kwargs(items):
     return items[0], kw
 
 
-# ---------- 意味論 ----------
 class Program:
     def __init__(self):
-        self.targets = {}    # name -> {risk, note}
-        self.codes = {}      # name -> {risk, needs, up_to, calls}
-        self.checks = {}     # check_id -> description
-        self.incidents = {}  # id -> {symptom, branch, added}
-        self.retires = {}    # check_id -> reason
+        self.targets = {}
+        self.codes = {}
+        self.checks = {}
+        self.incidents = {}
+        self.retires = {}
         self.undeclared_targets = set()
         self.undeclared_codes = set()
 
@@ -98,7 +101,7 @@ class Program:
         if name in self.targets:
             return self.targets[name]["risk"]
         self.undeclared_targets.add(name)
-        return "R2"  # 未宣言は R2 扱い
+        return "R2"
 
     def code_decl(self, name):
         if name in self.codes:
@@ -107,7 +110,6 @@ class Program:
         return {"risk": "high", "needs": [], "up_to": "R0", "calls": []}
 
     def effective_risk(self, name, seen=None):
-        # 最大値伝播。循環は訪問済みを打ち切って不動点近似にする。
         seen = seen or set()
         if name in seen:
             return "low"
@@ -171,7 +173,6 @@ def load_program(forms):
             p.retires[cid] = kw["reason"]
         else:
             raise ValueError(f"unknown form: {head}")
-    # incident の結線先が実在するか
     check_names = {cid.split(":", 1)[1].split("/")[-1] for cid in p.checks}
     for iid, inc in p.incidents.items():
         for a in inc["added"]:
@@ -202,7 +203,6 @@ def compute_uncovered(p, forms):
     return uncovered
 
 
-# ---------- 生成 ----------
 def cage_for(p, name):
     decl = p.code_decl(name)
     cage = {"fs_write": [], "net_out": [], "exec": [], "heap_max": None}
@@ -239,7 +239,6 @@ def compile_program(src, outdir, chain=None):
     state_path = out / "ratchet-state.json"
     prev = json.loads(state_path.read_text()) if state_path.exists() else {"checks": [], "retired": {}}
 
-    # ラチェット検査：チェックは理由なく減らせない
     now = set(p.checks)
     missing = set(prev["checks"]) - now - set(p.retires)
     if missing:
@@ -254,7 +253,6 @@ def compile_program(src, outdir, chain=None):
     retired = dict(prev["retired"])
     retired.update(p.retires)
 
-    # 接触行列：対象R <= code上限 なら可
     matrix = {}
     for cname in p.codes:
         cap = R_LEVELS.index(p.codes[cname]["up_to"])
@@ -294,7 +292,6 @@ def compile_program(src, outdir, chain=None):
     return 0
 
 
-# ---------- 管理画面（読み取り専用サーバー） ----------
 def render_dashboard(src, outdir, chain=None):
     import html as H
     forms = load_forms(src, chain)
@@ -391,7 +388,7 @@ def mcp_call(src, outdir, chain, name, args):
         if iid in p.incidents:
             raise ValueError(f"事故 {iid} は既に登録済み")
         line = f"(incident {iid} :symptom {q(symptom)} :branch {branch})\n"
-        parse(line)  # 構文検証を通してから追記する
+        parse(line)
         Path(chain).parent.mkdir(parents=True, exist_ok=True)
         with open(chain, "a", encoding="utf-8") as f:
             f.write(line)
@@ -472,8 +469,6 @@ def serve(src, outdir, port, chain=None):
     return 0
 
 
-
-# ---------- ターミナル（REPL） ----------
 def repl(src, outdir, chain=None):
     chain = chain or str(Path(src).with_suffix(".chain.rat"))
     print("Ratchet REPL. (help) で使い方、(quit) で終了。")
@@ -532,7 +527,7 @@ def repl(src, outdir, chain=None):
         if head in ("target", "code", "invariant", "scenario", "incident", "retire"):
             forms, p = current()
             try:
-                load_program(forms + [f])  # 追記前に全体で検証する
+                load_program(forms + [f])
             except Exception as ex:
                 print(f"検証で拒否: {ex}")
                 continue

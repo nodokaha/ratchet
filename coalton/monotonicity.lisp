@@ -1,15 +1,6 @@
-;;;; Ratchet monotonicity (SPEC rule 5): the check set may not
-;;;; shrink without a retire statement giving a reason. The verdict
-;;;; enumerates checks that vanished without being retired --
-;;;; the same shape as the uncovered set (rule 6).
-;;;; Loaded after risk.lisp and propagation.lisp, same package.
-
 (in-package #:ratchet-coalton)
 
 (coalton-toplevel
-  ;; A retire statement: check id + reason. Reason is required by
-  ;; the SPEC; emptiness is a runtime check (see retired-ids),
-  ;; because String alone cannot enforce non-emptiness.
   (define-type Retire (Retire String String))
 
   (declare make-retire (String * String -> Retire))
@@ -31,7 +22,6 @@
     Pass
     (Violation (List String)))
 
-  ;; old \ new \ retired-with-reason, in old-set order.
   (declare vanished-unretired
     ((List String) * (List String) * (List Retire) -> (List String)))
   (define (vanished-unretired old new retires)
@@ -64,7 +54,6 @@
          ((Nil) x)
          ((Cons _ _) (<> x (<> ", " (join-strings rest))))))))
 
-  ;; Uncovered-style count: how many checks vanished unexplained.
   (declare describe-verdict (RatchetVerdict -> String))
   (define (describe-verdict verdict)
     (match verdict
@@ -72,7 +61,6 @@
       ((Violation gone)
        (<> "VIOLATION uncovered="
            (<> (match (count-strings gone)
-                 ;; small counts only in this demo; render via cases
                  (0 "0") (1 "1") (2 "2") (3 "3") (_ "4+"))
                (<> " vanished without retire: "
                    (join-strings gone))))))))

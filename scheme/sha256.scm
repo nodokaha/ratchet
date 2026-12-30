@@ -1,6 +1,3 @@
-;; sha256.scm — 純 Scheme の SHA-256（Weinholt の hashing と同じ流儀）
-;; 文字列（バイト列として扱う）の SHA-256 を16進文字列で返す手続き sha256 を定義する。
-
 (define mask32 4294967295)
 (define (u32 x) (bitwise-and x mask32))
 (define (rotr x n)

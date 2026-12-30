@@ -1,7 +1,4 @@
 #!/bin/bash
-# Coalton kernel vs Python prototype: effective risk, up-to
-# and the touch matrix must agree on examples/gateway.rat.
-# Also runs the propagation/monotonicity demo as a smoke test.
 set -u
 cd "$(dirname "$0")/.."
 fail=0

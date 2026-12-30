@@ -1,11 +1,6 @@
-;; kernel.scm — Ratchet の核（自前 Scheme 実装の上で動く第二実装）
-;; 使い方: rscheme kernel.scm <program.rat> <outdir>
-;; Python 原型と判定（チェック集合・未カバー集合・ラチェット違反）を一致させる。
-
 (define prog-path (car *args*))
 (define outdir (car (cdr *args*)))
 
-;; ---------- 小物 ----------
 (define (sort-strings xs)
   (define (insert x ys)
     (cond ((null? ys) (list x))
@@ -18,7 +13,6 @@
 (define (kw-get kw key default)
   (let ((p (assq key kw))) (if p (cdr p) default)))
 
-;; フォームの残り (name :k v :k v ...) -> (name . ((:k . v) ...))
 (define (split-args tail)
   (define (go xs pos kw)
     (cond ((null? xs) (cons pos (reverse kw)))
@@ -32,12 +26,11 @@
 (define (form-kw f) (cdr (split-args (cdr f))))
 (define (form-name f) (car (split-args (cdr f))))
 
-;; ---------- 読み込み ----------
-(define targets '())     ; name(sym) -> risk(sym)
-(define codes '())       ; name(sym) -> ((risk . r) (needs . x) (up-to . r) (calls . xs))
-(define check-ids '())   ; 文字列のリスト
-(define incidents '())   ; id(sym) -> (symptom . branch)
-(define retires '())     ; checkid(string) -> reason(string)
+(define targets '())
+(define codes '())
+(define check-ids '())
+(define incidents '())
+(define retires '())
 (define referenced-targets '())
 
 (define (note-target t)
@@ -82,7 +75,6 @@
                       (if (file-exists? chain-path) (read-forms chain-path) '())))
 (map load-form forms)
 
-;; ---------- 格子 ----------
 (define r-levels '(R0 R1 R2 R3))
 (define code-risks '(low medium high))
 (define (index-of x xs) (define (go ys n) (cond ((null? ys) -1) ((eq? (car ys) x) n) (else (go (cdr ys) (+ n 1))))) (go xs 0))
@@ -100,7 +92,6 @@
 
 (define (target-risk t) (let ((p (assq t targets))) (if p (cdr p) 'R2)))
 
-;; ---------- 未カバー ----------
 (define (val->str v) (cond ((string? v) v) ((symbol? v) (symbol->string v)) ((integer? v) (number->string v)) (else "?")))
 (define (invariant-targets)
   (map (lambda (f) (form-name f)) (filter (lambda (f) (eq? (car f) 'invariant)) forms)))
@@ -134,7 +125,6 @@
    (map (lambda (n) (string-append "コード " n "：未宣言（最狭の檻で扱う）")) undeclared-codes)
    (map (lambda (n) (string-append "対象 " n "：未宣言（R2 扱い）")) undeclared-targets)))
 
-;; ---------- ラチェット（状態との差分） ----------
 (define state-path (string-append outdir "/ratchet-state.scm"))
 (define prev-checks '())
 (define prev-retired '())
@@ -154,7 +144,6 @@
     (fatal (string-append "RATCHET VIOLATION: checks disappeared without retire: "
                           (fold-left (lambda (s acc) (string-append acc " " s)) "" missing))))
 
-;; ---------- 出力 ----------
 (define sorted-checks (sort-strings check-ids))
 (display (string-append "checks=" (number->string (length sorted-checks))
                         " uncovered=" (number->string (length uncovered))))
@@ -167,7 +156,6 @@
                  " :retired (" (fold-left (lambda (kv acc) (string-append acc " (\"" (car kv) "\" . \"" (cdr kv) "\")")) "" retired-all) "))\n"))
 (write-text state-path state-text)
 
-;; ---------- 檻と接触行列と指紋（sha256.scm を前に連結して使う） ----------
 (define (sort-symbols xs)
   (map string->symbol (sort-strings (map symbol->string xs))))
 (define (val->str v) (cond ((string? v) v) ((symbol? v) (symbol->string v)) ((integer? v) (number->string v)) (else "?")))
@@ -203,7 +191,6 @@
      code-names)
 (display (string-append "FINGERPRINT " (sha256 (slurp prog-path)))) (newline)
 
-;; ---------- 台帳とレポートの生成 ----------
 (define target-notes '())
 (map (lambda (f) (if (eq? (car f) 'target)
                      (set! target-notes (cons (cons (form-name f) (kw-get (form-kw f) ':note "")) target-notes))))

@@ -1,4 +1,3 @@
-;; guile-shim.scm — rscheme サブセットの手続きを Guile のライブラリで賄う互換層
 (use-modules (srfi srfi-1) (ice-9 textual-ports) (ice-9 binary-ports) (ice-9 iconv))
 (define *args* (cdr (command-line)))
 (define (fold-left f init xs) (fold f init xs))

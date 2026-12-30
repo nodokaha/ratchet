@@ -1,10 +1,10 @@
-# Coalton 核（型のある第三の核）
+# Coalton 核
 
-格子・伝播・単調性の判定核だけを Coalton（Common Lisp に埋め込む
-静的型付け言語）で書いたもの。Python 原型・自前 Scheme 核に続く
-第三の核で、意味論は SPEC.md の評価規則1〜5のうち判定部分。
+格子・伝播・単調性の判定核を Coalton（Common Lisp に埋め込む
+静的型付け言語）で書いた実装です。意味論は
+[../SPEC.md](../SPEC.md) の評価規則1〜5のうち判定部分です。
 
-境界は狭く保つ：
+境界は次のとおりです。
 
 - 動的側（Common Lisp、`kernel.lisp`）：`.rat` ファイルの読み取り、
   宣言の取り出し、表示。パーサと取り込み口はこちら。
@@ -26,26 +26,32 @@ retire 理由の非空（String の型では守れない）。
 
 ## 実行
 
-SBCL と Quicklisp が要る。手元に無ければ取得スクリプトで
-`coalton/tools/` と `coalton/quicklisp/` に入れる（gitignore 済み、
-システムには入れない）。
+SBCL と Quicklisp が要ります。手元に無ければ取得スクリプトで
+`coalton/tools/` と `coalton/quicklisp/` に入れます
+（gitignore 済み、システムには入れません）。
 
-    sh coalton/setup.sh        # SBCL 公式バイナリ + Quicklisp + Coalton
-    sh coalton/run.sh          # Risk 格子デモ
-    sh coalton/run-core.sh     # 伝播・単調性デモ
-    bash coalton/difftest.sh   # Python 原型と檻・接触行列を突き合わせ
+    sh coalton/setup.sh
+    sh coalton/run.sh
+    sh coalton/run-core.sh
+    bash coalton/difftest.sh
 
-既存の SBCL / Quicklisp を使う場合は環境変数で指す：
+- `setup.sh`：SBCL 公式バイナリと Quicklisp と Coalton を取得する
+- `run.sh`：Risk 格子デモ
+- `run-core.sh`：伝播・単調性デモ
+- `difftest.sh`：Python 実装と檻・接触行列を突き合わせる
+
+手元の SBCL / Quicklisp を使う場合は環境変数で指します。
 
     RATCHET_SBCL=sbcl RATCHET_QUICKLISP_SETUP=~/quicklisp/setup.lisp \
       bash coalton/difftest.sh
 
 difftest は `examples/gateway.rat` を Coalton 核で読み、実効リスク・
-上限・接触行列が Python 原型の cage.json と一致することと、
-伝播・単調性デモ（正常系／違反系）を確認する。
+上限・接触行列が Python 実装の cage.json と一致することと、
+伝播・単調性デモ（正常系／違反系）を確認します。
 
-## まだ無いもの
+## 範囲
 
-needs の檻（fs-write / net-out / exec / heap-max）、チェック集合と
-未カバー集合の生成、ledger / report 生成は Python・Scheme 核の
-担当のまま。Coalton 核が読むのは target / code 宣言だけ。
+Coalton 核が読むのは target / code 宣言だけです。needs の檻
+（fs-write / net-out / exec / heap-max）、チェック集合と
+未カバー集合の生成、ledger / report 生成は Python・Scheme 核が
+担当します。

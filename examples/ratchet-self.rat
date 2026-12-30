@@ -1,4 +1,3 @@
-;; Ratchet 自身を Ratchet で宣言する（自己適用）
 (target ratchet-chain :risk R1 :note "連鎖ファイル。追記のみ、検証を通った文だけが入る")
 (target ratchet-reports :risk R1 :note "out の生成物（ledger/report/cage/state）")
 (target mcp-intake :risk R2 :note "取り込み口 /mcp。LLM が書き込む入口")

@@ -1,7 +1,3 @@
-/* rscheme.c — Ratchet 核のための最小 Scheme インタプリタ
- * SUBSET.md の実装。アリーナ確保（GC なし）、末尾最適化なし。
- * 使い方: rscheme <file.scm> [args...]  （引数は *args* に文字列のリストで渡る）
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,10 +9,10 @@ typedef Val *(*BuiltinFn)(Val *args);
 struct Val {
     Type t;
     long i;
-    char *s;              /* SYM / STR */
-    Val *a, *d;           /* PAIR */
-    Val *params, *body, *env; /* CLOS */
-    BuiltinFn fn;         /* BLTN */
+    char *s;
+    Val *a, *d;
+    Val *params, *body, *env;
+    BuiltinFn fn;
 };
 
 static Val NILv = { .t = T_NIL };
@@ -30,7 +26,6 @@ static Val VOIDv = { .t = T_VOID };
 
 static void die(const char *msg) { fprintf(stderr, "rscheme: %s\n", msg); exit(1); }
 
-/* アリーナ確保 */
 #define ARENA_N 65536
 typedef struct Block { struct Block *next; Val vals[ARENA_N]; int used; } Block;
 static Block *arena = NULL;
@@ -52,7 +47,6 @@ static Val *mkint(long i) { Val *v = mk(T_INT); v->i = i; return v; }
 static Val *mkstr(const char *s) { Val *v = mk(T_STR); v->s = xstrdup(s); return v; }
 static Val *cons(Val *a, Val *d) { Val *v = mk(T_PAIR); v->a = a; v->d = d; return v; }
 
-/* シンボルのインターン */
 #define SYM_MAX 8192
 static char *symtab[SYM_MAX]; static int nsyms = 0;
 static Val *intern(const char *s) {
@@ -64,7 +58,6 @@ static Val *intern(const char *s) {
 static int is_sym(Val *v, const char *s) { return v->t == T_SYM && !strcmp(v->s, s); }
 static int truthy(Val *v) { return v != FALSEV; }
 
-/* ---------- リーダ ---------- */
 typedef struct { const char *p; } Reader;
 static void skip_ws(Reader *r) {
     for (;;) {
@@ -112,11 +105,10 @@ static Val *read_form(Reader *r) {
     char *end; long v = strtol(buf, &end, 10);
     if (end != buf && *end == 0 && n > 0 && !(n == 1 && (buf[0] == '+' || buf[0] == '-'))) return mkint(v);
     if (!strcmp(buf, "+") || !strcmp(buf, "-")) return intern(buf);
-    /* 数字っぽいが読み切れないもの（120s 等）はシンボルとして返す */
+
     return intern(buf);
 }
 
-/* ---------- 環境 ---------- */
 static Val *env_lookup(Val *env, const char *name) {
     for (Val *e = env; e->t == T_PAIR; e = e->d)
         for (Val *f = e->a; f->t == T_PAIR; f = f->d)
@@ -137,7 +129,6 @@ static Val *env_extend(Val *env, Val *params, Val *args) {
     return cons(frame, env);
 }
 
-/* ---------- 表示 ---------- */
 static void print_val(FILE *out, Val *v, int write_mode) {
     switch (v->t) {
         case T_INT: fprintf(out, "%ld", v->i); break;
@@ -163,7 +154,6 @@ static void print_val(FILE *out, Val *v, int write_mode) {
     }
 }
 
-/* ---------- 評価 ---------- */
 static Val *eval(Val *x, Val *env);
 static Val *evlist(Val *xs, Val *env) {
     if (xs->t != T_PAIR) return NIL;
@@ -189,7 +179,7 @@ static Val *eval(Val *x, Val *env) {
         if (!strcmp(h, "if")) { Val *c = eval(x->d->a, env); if (truthy(c)) return eval(x->d->d->a, env); return x->d->d->d->t == T_PAIR ? eval(x->d->d->d->a, env) : VOIDV; }
         if (!strcmp(h, "define")) {
             Val *target = x->d->a;
-            if (target->t == T_PAIR) { /* (define (f a...) body...) */
+            if (target->t == T_PAIR) {
                 Val *clo = mk(T_CLOS); clo->params = target->d; clo->body = x->d->d; clo->env = env;
                 env_define(env, target->a, clo); return VOIDV;
             }
@@ -229,7 +219,6 @@ static Val *eval(Val *x, Val *env) {
     return apply(fn, evlist(x->d, env));
 }
 
-/* ---------- 組込み ---------- */
 static Val *global_env;
 static Val *arg1(Val *a) { return a->a; }
 static Val *arg2(Val *a) { return a->d->a; }
@@ -379,7 +368,6 @@ static Val *b_string_to_forms(Val *a) {
     return b_reverse(cons(forms, NIL));
 }
 
-
 static Val *b_bitand(Val *a) { long r = arg1(a)->i; for (Val *x = a->d; x->t == T_PAIR; x = x->d) r &= x->a->i; return mkint(r); }
 static Val *b_bitor(Val *a) { long r = 0; for (Val *x = a; x->t == T_PAIR; x = x->d) r |= x->a->i; return mkint(r); }
 static Val *b_bitxor(Val *a) { long r = 0; for (Val *x = a; x->t == T_PAIR; x = x->d) r ^= x->a->i; return mkint(r); }
@@ -421,8 +409,6 @@ static void init_builtins(void) {
     def_builtin("slurp", b_slurp);
 }
 
-
-/* 引数なしで起動したら REPL */
 static int repl_main(void) {
     printf("rscheme REPL. Ctrl-D to exit.\n");
     static char buf[262144];

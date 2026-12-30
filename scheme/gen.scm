@@ -1,6 +1,3 @@
-;; gen.scm — Ratchet 宣言から C ヘッダ（檻と接触行列）を生成する
-;; 使い方: rscheme gen.scm <program.rat> <out.h>
-
 (define prog-path (car *args*))
 (define out-path (car (cdr *args*)))
 

@@ -1,7 +1,4 @@
 #!/bin/sh
-# Fetch SBCL (official binary) and Quicklisp into coalton/tools
-# and coalton/quicklisp. Both are gitignored; nothing is
-# installed system-wide. Requires curl and tar (bzip2).
 set -eu
 cd "$(dirname "$0")"
 SBCL_VERSION=${SBCL_VERSION:-2.6.11}

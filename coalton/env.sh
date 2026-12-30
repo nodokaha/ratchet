@@ -1,9 +1,3 @@
-# Sourced by the coalton/*.sh scripts. Resolves SBCL and the
-# Quicklisp setup file, in this order:
-#   $RATCHET_SBCL / $RATCHET_QUICKLISP_SETUP (explicit)
-#   coalton/tools + coalton/quicklisp (from setup.sh, gitignored)
-#   sbcl on PATH + ~/quicklisp
-# Sets SBCL and QL_SETUP, or exits with a hint.
 COALTON_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 if [ -n "${RATCHET_SBCL:-}" ]; then
@@ -28,7 +22,6 @@ else
   exit 1
 fi
 
-# run_coalton <extra sbcl args...> : loads Coalton + kernel files.
 run_coalton() {
   # shellcheck disable=SC2086
   exec $SBCL --non-interactive \

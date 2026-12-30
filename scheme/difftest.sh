@@ -1,5 +1,4 @@
 #!/bin/bash
-# Python 原型と Scheme 核の判定一致を確かめる
 set -u
 fail=0
 KF=/tmp/kernel-full.scm

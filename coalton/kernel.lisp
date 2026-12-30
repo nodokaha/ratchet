@@ -1,13 +1,3 @@
-;;;; Boundary: parse a .rat file on the Common Lisp (dynamic)
-;;;; side, hand declarations to the Coalton kernel, and print
-;;;; the cage / touch matrix in the same line format the
-;;;; Scheme difftest uses (CAGE / MATRIX), so the three
-;;;; kernels can be diffed against each other.
-;;;;
-;;;; Only target/code declarations are read here; needs,
-;;;; invariant/scenario/incident/retire handling stays with
-;;;; the Python and Scheme kernels for now.
-
 (in-package #:ratchet-coalton)
 
 (cl:defun sym-name (x)
@@ -35,7 +25,6 @@
                :until (cl:eq form :eof)
                :collect form))))
 
-;; Returns (values target-decls code-decls target-names code-names).
 (cl:defun decls-from-file (path)
   (cl:let (targets codes target-names code-names)
     (cl:dolist (form (read-forms path))
@@ -56,7 +45,6 @@
              (cl:push (make-code-decl
                        name
                        (code-risk-of-symbol risk)
-                       ;; SPEC rule 2: no :up-to means R0.
                        (cl:if up-to (risk-of-symbol up-to) (r0))
                        (cl:mapcar #'sym-name calls)
                        cl:nil)
